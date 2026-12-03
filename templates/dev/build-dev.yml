@@ -1,0 +1,69 @@
+name: Build and deploy Dev
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and identify the package
+        shell: pwsh
+        env:
+          PROJECT: ${{ vars.SQL_PROJECT_PATH }}
+          DACPAC_NAME: ${{ vars.SQL_DACPAC_NAME }}
+          EXPECTED_STATUS: ${{ vars.EXPECTED_STATUS_TEXT }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:PROJECT -or -not $env:DACPAC_NAME -or -not $env:EXPECTED_STATUS) {
+            throw 'Set all three Dev variables.'
+          }
+          dotnet build $env:PROJECT --configuration Release --output build-output
+          if ($LASTEXITCODE -ne 0) { throw 'SQL build failed.' }
+          New-Item -ItemType Directory -Path release | Out-Null
+          Copy-Item -LiteralPath (Join-Path build-output $env:DACPAC_NAME) release/schema.dacpac
+          $hash = (Get-FileHash release/schema.dacpac -Algorithm SHA256).Hash
+          $env:EXPECTED_STATUS | Set-Content release/expected-status.txt
+          "Dev run: $env:GITHUB_RUN_ID" >> $env:GITHUB_STEP_SUMMARY
+          "Dev commit: $env:GITHUB_SHA" >> $env:GITHUB_STEP_SUMMARY
+          "DACPAC SHA-256: $hash" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: sql-schema
+          path: release/
+          if-no-files-found: error
+          retention-days: 30
+  deploy-dev:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    environment: development
+    runs-on: [self-hosted, windows, sql-dev]
+    concurrency:
+      group: sql-dev
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: sql-schema
+          path: release
+      - name: Deploy and verify Dev
+        shell: powershell
+        env:
+          SQL_CONNECTION_STRING: ${{ secrets.SQL_CONNECTION_STRING }}
+        run: |
+          $expected = (Get-Content release/expected-status.txt -Raw).Trim()
+          ./automation/Publish-LabDatabase.ps1 -Dacpac release/schema.dacpac -ExpectedStatus $expected

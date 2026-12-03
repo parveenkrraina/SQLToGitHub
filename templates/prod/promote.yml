@@ -1,0 +1,72 @@
+name: Promote SQL schema
+on:
+  push:
+    branches: [main]
+    paths: ['release.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: [self-hosted, windows, sql-prod]
+    concurrency:
+      group: sql-promotion
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify release, deploy, and smoke test
+        shell: powershell
+        env:
+          STAGE: production
+          DEV_REPOSITORY: ${{ vars.DEV_REPOSITORY }}
+          QA_REPOSITORY: ${{ vars.QA_REPOSITORY }}
+          GH_TOKEN: ${{ secrets.PROMOTION_READ_TOKEN }}
+          SQL_CONNECTION_STRING: ${{ secrets.SQL_CONNECTION_STRING }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Get-Content release.json -Raw | ConvertFrom-Json
+
+          function Get-VerifiedRun($repository, $runId, $workflowPath) {
+            if ($repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or
+                "$runId" -notmatch '^[1-9][0-9]*$') { throw 'Invalid repository or run ID.' }
+            $json = gh api "repos/$repository/actions/runs/$runId"
+            if ($LASTEXITCODE -ne 0) { throw "Cannot read run $runId." }
+            $run = ($json -join [Environment]::NewLine) | ConvertFrom-Json
+            if ($run.conclusion -ne 'success' -or $run.head_branch -ne 'main' -or
+                $run.event -notin @('push', 'workflow_dispatch') -or $run.path -ne $workflowPath) {
+              throw "Run $runId did not pass the expected main-branch workflow."
+            }
+            return $run
+          }
+
+          if ($manifest.sha256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'Invalid SHA-256.' }
+          $dev = Get-VerifiedRun $env:DEV_REPOSITORY $manifest.dev_run_id '.github/workflows/build-dev.yml'
+          if ($dev.head_sha -ne $manifest.dev_commit) { throw 'Dev commit does not match.' }
+
+          if ($env:STAGE -eq 'production') {
+            $qa = Get-VerifiedRun $env:QA_REPOSITORY $manifest.qa_run_id '.github/workflows/promote.yml'
+            $qaManifestApi = "repos/$env:QA_REPOSITORY/contents/release.json?ref=$($qa.head_sha)"
+            $contents = gh api -H 'Accept: application/vnd.github.raw+json' $qaManifestApi
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot read QA release evidence.' }
+            $tested = ($contents -join [Environment]::NewLine) | ConvertFrom-Json
+            if ($tested.dev_run_id -ne $manifest.dev_run_id -or
+                $tested.dev_commit -ne $manifest.dev_commit -or
+                $tested.sha256 -ne $manifest.sha256) {
+              throw 'QA tested a different release.'
+            }
+          }
+
+          $packageDir = Join-Path $env:RUNNER_TEMP "sql-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          gh run download "$($manifest.dev_run_id)" --repo $env:DEV_REPOSITORY --name sql-schema --dir $packageDir
+          if ($LASTEXITCODE -ne 0) { throw 'Artifact download failed. Check access and retention.' }
+          $dacpac = Join-Path $packageDir 'schema.dacpac'
+          if ((Get-FileHash -LiteralPath $dacpac -Algorithm SHA256).Hash -ne $manifest.sha256) {
+            throw 'DACPAC hash does not match the reviewed manifest.'
+          }
+          $expected = (Get-Content (Join-Path $packageDir 'expected-status.txt') -Raw).Trim()
+          ./automation/Publish-LabDatabase.ps1 -Dacpac $dacpac -ExpectedStatus $expected
+          "Promoted Dev run $($manifest.dev_run_id), commit $($manifest.dev_commit), DACPAC $($manifest.sha256)." >> $env:GITHUB_STEP_SUMMARY
