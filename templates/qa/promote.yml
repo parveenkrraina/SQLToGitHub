@@ -70,3 +70,4 @@ jobs:
           $expected = (Get-Content (Join-Path $packageDir 'expected-status.txt') -Raw).Trim()
           ./automation/Publish-LabDatabase.ps1 -Dacpac $dacpac -ExpectedStatus $expected
           "Promoted Dev run $($manifest.dev_run_id), commit $($manifest.dev_commit), DACPAC $($manifest.sha256)." >> $env:GITHUB_STEP_SUMMARY
+

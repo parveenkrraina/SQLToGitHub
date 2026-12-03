@@ -67,3 +67,4 @@ jobs:
         run: |
           $expected = (Get-Content release/expected-status.txt -Raw).Trim()
           ./automation/Publish-LabDatabase.ps1 -Dacpac release/schema.dacpac -ExpectedStatus $expected
+          
