@@ -1,10 +1,6 @@
 # SQL database version control with VS Code and GitHub
 
-*Student lab guide · Import an existing database, build a new one, and deploy reviewed schema changes*
-
-## Learning outcomes
-
-Import SQL Server definitions into an SDK-style project, commit a baseline, review and merge a SQL change, resolve a real merge conflict, and verify the deployed database. Complete Exercise 1 or 2, then complete Exercises 3–6 in that repository. Before Exercise 3, complete [Git and GitHub for this lab](00-git-and-github.md). Repeat with the second example for additional practice.
+Lab guide. You import a database or start a new one, commit the schema, review a change, fix a real merge conflict, and publish. Do Exercise 1 or Exercise 2, then Exercises 3–6 in that same folder. Read [Git and GitHub for this lab](00-git-and-github.md) before Exercise 3. The other exercise is extra practice.
 
 ## Before you start
 
@@ -12,7 +8,7 @@ Import SQL Server definitions into an SDK-style project, commit a baseline, revi
 2. Download [Visual Studio Code for Windows](https://code.visualstudio.com/download) and run the installer. Open the Extensions view with **Ctrl+Shift+X**. Install [SQL Server (mssql)](https://marketplace.visualstudio.com/items?itemName=ms-mssql.mssql), published by Microsoft. You can also search for that name in the Extensions view. The extension includes **SQL Database Projects**. Confirm the feature is enabled, open the MSSQL view, and use **Add Connection**. Exercise 1 restores the backup with SSMS, so that exercise also needs the SSMS setup in the [SSMS guide](01-ssms-sql-version-control.md). Exercise 2 does not.
 3. Connect using your lab credentials. Run the query below and record the server, instance if applicable, and engine version. Choose the matching SQL Server target platform in your project. For example, SQL Server 2019 is version 15.x.
 4. Save each SQL project in a new folder, for example `C:\SqlLabs\awlt-vscode-lab`. In that folder, run `git rev-parse --show-toplevel`. The result you want before Exercise 3 is `fatal: not a git repository`. If the command prints a folder path, you are inside an existing repository. Choose a folder outside it.
-5. Arrange database permissions to read schema metadata and deploy changes. Have an administrator restore or create the lab databases if your account cannot do so. Ask one other person to be your GitHub reviewer. They need a GitHub account. You will invite them in Exercise 3. They must accept the invitation before they can approve a pull request.
+5. You need permission to read schema metadata and to deploy. If your login cannot restore or create the lab databases, ask the lab admin to do it. Ask one other person to review your pull requests. They need their own GitHub account. You invite them in Exercise 3, and they have to accept before GitHub will let you pick them as a reviewer.
 
 ```sql
 SELECT SERVERPROPERTY('ServerName') AS server_name,
@@ -20,7 +16,7 @@ SELECT SERVERPROPERTY('ServerName') AS server_name,
        DB_NAME() AS database_name;
 ```
 
-**Expected result** — The tools are available and you know the exact server and database names. For VS Code project requirements, see [Microsoft's SQL project tutorial](https://learn.microsoft.com/sql/tools/sql-database-projects/tutorials/create-deploy-sql-project).
+**Check:** The tools are available and you know the exact server and database names. For VS Code project requirements, see [Microsoft's SQL project tutorial](https://learn.microsoft.com/sql/tools/sql-database-projects/tutorials/create-deploy-sql-project).
 
 ## Exercise 1 · Import an existing database
 
@@ -45,7 +41,7 @@ EXEC dbo.uspLabSalesOrderStatus @Status = 2;
 4. In **Database Projects**, open the imported definitions for `dbo.ufnGetSalesOrderStatusText` and `dbo.uspLabSalesOrderStatus`. Right-click the project → **Build**. Record the DACPAC path from the output.
 5. Use GitHub repository name `awlt-vscode-lab` in Exercise 3. In Exercise 4, replace `'Approved'` with `'Approved v2'` in the status 2 branch of the function. Add `, @Status AS status_code` to the existing procedure's SELECT list.
 
-**Expected result** — The project contains both definitions, the build succeeds, and the live baseline still returns `Approved`. [Import an existing database](https://learn.microsoft.com/sql/tools/sql-database-projects/tutorials/start-from-existing-database)
+**Check:** The project contains both definitions, the build succeeds, and the live baseline still returns `Approved`. [Import an existing database](https://learn.microsoft.com/sql/tools/sql-database-projects/tutorials/start-from-existing-database)
 
 ## Exercise 2 · Define a new database from source
 
@@ -85,7 +81,7 @@ BEGIN
 END;
 ```
 
-**Expected result** — A newly created database contains both objects after baseline deployment and both return `Open` for status 1. [Create and deploy a SQL project](https://learn.microsoft.com/sql/tools/sql-database-projects/tutorials/create-deploy-sql-project)
+**Check:** A newly created database contains both objects after baseline deployment and both return `Open` for status 1. [Create and deploy a SQL project](https://learn.microsoft.com/sql/tools/sql-database-projects/tutorials/create-deploy-sql-project)
 
 ## Exercise 3 · Create the GitHub repository
 
@@ -122,18 +118,18 @@ git config --local user.name "Your Name"
 git config --local user.email "YOUR_EMAIL"
 git add --all
 git diff --cached --name-only
-git commit -m "Baseline database schema"
+git commit -m "initial schema"
 git remote add origin https://github.com/OWNER/REPOSITORY.git
 git remote -v
 git push -u origin main
 ```
 
    Read the file list before you commit. It includes the project and both SQL files. It does not include `.bak`, `bin`, `obj`, `.vs`, or a `.dacpac`. The push opens a browser sign-in. Sign in as the repository owner. The upload succeeded when PowerShell prints `main -> main`.
-6. Refresh the GitHub repository. You see the project files and the commit message **Baseline database schema**. Click the message and copy the commit id into your notes.
+6. Refresh the GitHub repository. You see the project files and the commit message **initial schema**. Click the message and copy the commit id into your notes.
 7. Invite the reviewer with **Settings → Collaborators** (or **Collaborators and teams**), role **Write**. Wait until they accept the invitation.
 8. Protect `main` with the steps in section 7 of the Git guide: require a pull request, require 1 approval, and dismiss stale approvals. If GitHub refuses the rule on your plan, say so in your notes and still get a voluntary approval on every pull request.
 
-**Expected result** — GitHub shows the baseline commit and the original `.sql` definitions. With branch protection enforced, GitHub refuses a direct push to `main` and refuses a merge that has no approval. [Push local code](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github) · [Branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+**Check:** GitHub shows the baseline commit and the original `.sql` definitions. With branch protection enforced, GitHub refuses a direct push to `main` and refuses a merge that has no approval. [Push local code](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github) · [Branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
 ## Exercise 4 · Compare, approve, merge, and handle conflicts
 
@@ -158,7 +154,7 @@ git diff
 git status --short
 git add -- "PATH_TO_FUNCTION.sql" "PATH_TO_PROCEDURE.sql"
 git diff --cached --name-only
-git commit -m "Update status text and include status code"
+git commit -m "status text v2 plus status code"
 git push -u origin feature/status-text
 ```
 
@@ -182,7 +178,7 @@ git log --oneline -5
 
    The top line is the merge or the feature commit now on `main`. Complete Exercise 5 for this merge before you start the conflict below.
 
-**Expected result** — GitHub shows two modified definitions and a merged pull request. Local `main` contains both approved edits.
+**Check:** GitHub shows two modified definitions and a merged pull request. Local `main` contains both approved edits.
 
 ### 4.3 Create the conflict
 
@@ -201,7 +197,7 @@ git switch -c feature/conflict-a
 ```powershell
 git diff
 git add -- "PATH_TO_FUNCTION.sql"
-git commit -m "Set status label to Review A"
+git commit -m "label Review A"
 git push -u origin feature/conflict-a
 ```
 
@@ -216,7 +212,7 @@ git switch -c feature/conflict-b
 ```powershell
 git diff
 git add -- "PATH_TO_FUNCTION.sql"
-git commit -m "Set status label to Review B"
+git commit -m "label Review B"
 git push -u origin feature/conflict-b
 ```
 
@@ -234,7 +230,7 @@ git merge origin/main
 git status
 ```
 
-   Git stops and names the conflicted file. Open that file in VS Code. You will see marker lines:
+   Git stops and names the conflicted file. Open that file in VS Code. The conflict looks like this:
 
 ```text
 <<<<<<< HEAD
@@ -248,7 +244,7 @@ git status
 ```powershell
 git add -- "PATH_TO_FUNCTION.sql"
 git diff --cached --check
-git commit -m "Resolve status label conflict"
+git commit -m "use Reviewed"
 git push
 ```
 
@@ -263,7 +259,7 @@ git pull --ff-only
 
    If the merge resolution is wrong and you have not committed yet, `git merge --abort` returns the branch to the state before this merge.
 
-**Expected result** — The pull request no longer reports a conflict, the function contains `Reviewed`, and the build succeeds. [Compare branches](https://docs.github.com/en/pull-requests/how-tos/commit-changes/comparing-commits) · [Resolve merge conflicts](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/resolving-a-merge-conflict-using-the-command-line)
+**Check:** The pull request no longer reports a conflict, the function contains `Reviewed`, and the build succeeds. [Compare branches](https://docs.github.com/en/pull-requests/how-tos/commit-changes/comparing-commits) · [Resolve merge conflicts](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/resolving-a-merge-conflict-using-the-command-line)
 
 ## Exercise 5 · Publish, verify, and recover with Schema Compare
 
@@ -296,7 +292,7 @@ SELECT SERVERPROPERTY('ServerName') AS server_name,
 EXEC dbo.uspGetTicketStatusText @Status = 1;
 ```
 
-**Expected result** — After the first feature PR, the existing lab returns `Approved v2` with procedure status code 2. The new lab returns `Open v2` with procedure status code 1. After deploying the conflict exercise, the function and procedure return `Reviewed`.
+**Check:** After the first feature PR, the existing lab returns `Approved v2` with procedure status code 2. The new lab returns `Open v2` with procedure status code 1. After deploying the conflict exercise, the function and procedure return `Reviewed`.
 
 ### If Publish succeeds but the object has the old definition
 
@@ -307,7 +303,7 @@ EXEC dbo.uspGetTicketStatusText @Status = 1;
 5. Click **Apply** and rerun the test query. Run Compare again to confirm that the selected differences are gone. If the edited text is missing from the source side, go back to the project file and build output. If the source is correct and Apply works, capture the Publish target, profile, and output for troubleshooting. The cause of any earlier unexplained Publish behavior must be established from those details.
 6. If you purposely changed a routine directly in a lab database, the reverse import is **Database as Source → Project as Target**. Select only that change and apply it. Then run `git diff`, commit the SQL file on a new branch, and merge it with the pull request steps in Exercise 4.2.
 
-**Expected result** — The intended routines change after Apply and are identical in a repeat comparison. These editor steps work without a standalone SqlPackage CLI command. [VS Code Publish](https://learn.microsoft.com/sql/tools/visual-studio-code-extensions/sql-database-projects/publish-database-project) · [SSMS Schema Compare](https://learn.microsoft.com/ssms/schema-compare) · [VS Code Schema Compare](https://learn.microsoft.com/sql/tools/visual-studio-code-extensions/mssql/mssql-schema-compare) · [SqlPackage publish properties](https://learn.microsoft.com/sql/tools/sqlpackage/sqlpackage-publish)
+**Check:** The intended routines change after Apply and are identical in a repeat comparison. These editor steps work without a standalone SqlPackage CLI command. [VS Code Publish](https://learn.microsoft.com/sql/tools/visual-studio-code-extensions/sql-database-projects/publish-database-project) · [SSMS Schema Compare](https://learn.microsoft.com/ssms/schema-compare) · [VS Code Schema Compare](https://learn.microsoft.com/sql/tools/visual-studio-code-extensions/mssql/mssql-schema-compare) · [SqlPackage publish properties](https://learn.microsoft.com/sql/tools/sqlpackage/sqlpackage-publish)
 
 ## Exercise 6 · Restore a prior version
 
@@ -323,14 +319,14 @@ git switch -c rollback/status-demo
 git log --oneline -- "PATH_TO_FUNCTION.sql"
 ```
 
-   Replace the path with the function path from `git status --short` in an earlier exercise. The output is newest first. Find the line whose message is `Baseline database schema` and copy its short id. That id is `BASELINE_SHA` below.
+   Replace the path with the function path from `git status --short` in an earlier exercise. The output is newest first. Find the line whose message is `initial schema` and copy its short id. That id is `BASELINE_SHA` below.
 2. Put the baseline text of both files into this branch. This replaces the whole file with that older snapshot, including the procedure's original `SELECT` list.
 
 ```powershell
 git restore --source BASELINE_SHA -- "PATH_TO_FUNCTION.sql" "PATH_TO_PROCEDURE.sql"
 git diff
 git add -- "PATH_TO_FUNCTION.sql" "PATH_TO_PROCEDURE.sql"
-git commit -m "Restore baseline status routines"
+git commit -m "restore original routines"
 git push -u origin rollback/status-demo
 ```
 
@@ -344,11 +340,11 @@ git pull --ff-only
 git log --oneline -8
 ```
 
-5. Run the verification query from Exercise 5. Record three ids from `git log`: the baseline commit, the feature commit `Update status text and include status code`, and the rollback commit.
+5. Run the verification query from Exercise 5. Record three ids from `git log`: the baseline commit, the feature commit `status text v2 plus status code`, and the rollback commit.
 
-**Expected result** — GitHub keeps the feature commit and the rollback commit. SQL Server returns the original status text, and the procedure returns the original single column.
+**Check:** GitHub keeps the feature commit and the rollback commit. SQL Server returns the original status text, and the procedure returns the original single column.
 
-## Student evidence
+## What to hand in
 
 - Baseline and feature commit IDs, approved PR URL, and resolved conflict PR URL.
 - DACPAC path and intended server/database.

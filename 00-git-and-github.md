@@ -1,10 +1,10 @@
 # Git and GitHub for this lab
 
-*Read this once before Exercise 3 in either editor guide. Use it again whenever a later step names a screen or a command you have not seen.*
+Read this once before Exercise 3 in either editor guide. Come back to a section when a later exercise names a screen or a command you have not used.
 
-You do not need earlier Git or GitHub experience. Follow the sections in order the first time. After that, use the section that matches the screen in front of you.
+You do not need to have used Git before. The first time, go from section 1 downward. After that, jump to the section that matches what is on your screen.
 
-## 1. Words used in the lab
+## 1. Terms used later
 
 | Word | What it means here |
 |---|---|
@@ -77,13 +77,13 @@ git config --local user.name "Your Name"
 git config --local user.email "YOUR_EMAIL"
 git add --all
 git diff --cached --name-only
-git commit -m "Baseline database schema"
+git commit -m "initial schema"
 git remote add origin https://github.com/OWNER/REPOSITORY.git
 git remote -v
 git push -u origin main
 ```
 
-What each command does:
+What those commands do:
 
 | Command | What you should see |
 |---|---|
@@ -100,7 +100,7 @@ The first push opens a browser window titled Git Credential Manager or **Sign in
 
 The push succeeded when the last lines include `main -> main` and `branch 'main' set up to track 'origin/main'`.
 
-Refresh the repository page on GitHub. You should see your files and the message **Baseline database schema**. Click that message, or click the clock icon that shows the commit count. The commit page shows the full commit id. Copy it into your lab notes. The pull request URL later is the address in the browser while that pull request is open.
+Refresh the repository page on GitHub. You should see your files and the message **initial schema**. Click that message, or click the clock icon that shows the commit count. The commit page shows the full commit id. Copy it into your lab notes. The pull request URL later is the address in the browser while that pull request is open.
 
 ## 6. Read the state of the folder
 
@@ -159,7 +159,7 @@ git diff
 git status --short
 git add -- "PATH_FROM_STATUS" "OTHER_PATH_FROM_STATUS"
 git diff --cached --name-only
-git commit -m "Update status text and include status code"
+git commit -m "status text v2 plus status code"
 git push -u origin feature/status-text
 ```
 

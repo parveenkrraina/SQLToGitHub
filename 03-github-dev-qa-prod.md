@@ -1,12 +1,8 @@
 # Promote SQL Server changes from Dev to QA to Production
 
-*Student lab guide · Three repositories, one DACPAC, and independently approved deployments*
+Lab guide. You build the DACPAC once in Dev and deploy that same file to QA and to a lab Production database. QA and Production each need their own approval. Start from the Fabrikam project in either editor guide, after the feature change (`Open v2` and `status_code`). The Production database is a lab database.
 
-## Learning outcomes
-
-Build a database package once, promote the same bytes across three GitHub repositories, verify SQL Server at each stage, and require separate QA and Production approvals. Use the Fabrikam project from the new-database exercise in either editor guide. The Production target here is a lab database.
-
-Complete [Git and GitHub for this lab](00-git-and-github.md) first. This guide repeats the clicks that are new here: three repositories, a clone, environments, secrets, variables, a personal access token, runners, and a deployment approval. When a step says "open a pull request", use section 9 of that guide.
+Read [Git and GitHub for this lab](00-git-and-github.md) first. This guide adds the parts that guide does not cover: three repositories, a clone, environments, secrets, variables, a token, runners, and a deployment approval. When a step says to open a pull request, use section 9 of that guide.
 
 ## Exercise 1 · Create repositories and deployment targets
 
@@ -43,7 +39,7 @@ git pull --ff-only
 git log --oneline
 ```
 
-      Copy the id on the line `Update status text and include status code`. That id is `FEATURE_SHA`.
+      Copy the id on the line `status text v2 plus status code`. That id is `FEATURE_SHA`.
    2. Export that commit to a new folder. This export has no `.git` folder, so it does not include the later `Reviewed` or rollback commits.
 
 ```powershell
@@ -70,7 +66,7 @@ git config --local user.name "Your Name"
 git config --local user.email "YOUR_EMAIL"
 git add --all
 git diff --cached --name-only
-git commit -m "Baseline database schema"
+git commit -m "initial schema"
 git push -u origin main
 ```
 
@@ -128,7 +124,7 @@ Server=YOUR_SERVER_OR_SERVER\INSTANCE;Database=FabrikamSupport_Dev;Integrated Se
 | QA | `DEV_REPOSITORY` = `ORG/fabrikam-sql-dev` |
 | Production | `DEV_REPOSITORY` = `ORG/fabrikam-sql-dev`. `QA_REPOSITORY` = `ORG/fabrikam-sql-qa`. |
 
-**Expected result** — Three databases, isolated runner identities, protected branches, and QA/Production reviewers in place. [Manage environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) · [Review deployments and plan requirements](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments) · [Add self-hosted runners](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/add-runners)
+**Check:** Three databases, isolated runner identities, protected branches, and QA/Production reviewers in place. [Manage environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) · [Review deployments and plan requirements](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments) · [Add self-hosted runners](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/add-runners)
 
 ## Exercise 2 · Install the deployment script and workflows
 
@@ -176,7 +172,7 @@ Copy-Item "$lab\templates\automation\Publish-LabDatabase.ps1" .\automation\
 git status --short
 git add -- "PATH_YOU_ADDED"
 git diff --cached --name-only
-git commit -m "Add deployment automation"
+git commit -m "add deploy files"
 git push -u origin add-deployment-files
 ```
 
@@ -387,7 +383,7 @@ jobs:
           "Promoted Dev run $($manifest.dev_run_id), commit $($manifest.dev_commit), DACPAC $($manifest.sha256)." >> $env:GITHUB_STEP_SUMMARY
 ```
 
-**Expected result** — Dev creates one artifact. QA and Production consume the same DACPAC and verify its hash. Production also verifies that the successful QA run used the same manifest. [SqlPackage Publish](https://learn.microsoft.com/sql/tools/sqlpackage/sqlpackage-publish) · [Invoke-Sqlcmd](https://learn.microsoft.com/powershell/module/sqlserver/invoke-sqlcmd) · [Artifacts](https://docs.github.com/en/actions/tutorials/store-and-share-data) · [GitHub CLI download](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) · [Runs API](https://docs.github.com/en/rest/actions/workflow-runs#get-a-workflow-run) · [Contents API](https://docs.github.com/en/rest/repos/contents#get-repository-content)
+**Check:** Dev creates one artifact. QA and Production consume the same DACPAC and verify its hash. Production also verifies that the successful QA run used the same manifest. [SqlPackage Publish](https://learn.microsoft.com/sql/tools/sqlpackage/sqlpackage-publish) · [Invoke-Sqlcmd](https://learn.microsoft.com/powershell/module/sqlserver/invoke-sqlcmd) · [Artifacts](https://docs.github.com/en/actions/tutorials/store-and-share-data) · [GitHub CLI download](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) · [Runs API](https://docs.github.com/en/rest/actions/workflow-runs#get-a-workflow-run) · [Contents API](https://docs.github.com/en/rest/repos/contents#get-repository-content)
 
 ## Exercise 3 · Promote an approved release
 
@@ -419,7 +415,7 @@ git switch -c release/dev-to-qa
 ```powershell
 git add -- release.json
 git diff --cached
-git commit -m "Promote Dev release to QA"
+git commit -m "qa manifest"
 git push -u origin release/dev-to-qa
 ```
 
@@ -453,7 +449,7 @@ SELECT DB_NAME() AS database_name,
 EXEC dbo.uspGetTicketStatusText @Status = 1;
 ```
 
-**Expected result** — Dev deploys first, QA deploys after QA approval, and Production deploys after its own approval and a matching QA check. Each returns `Open v2` and the procedure returns status code 1.
+**Check:** Dev deploys first, QA deploys after QA approval, and Production deploys after its own approval and a matching QA check. Each returns `Open v2` and the procedure returns status code 1.
 
 ## Exercise 4 · Test failure and rollback
 
@@ -484,7 +480,7 @@ git switch -c rollback/open-text
 ```powershell
 git status --short
 git add -- "PATH_TO_FUNCTION.sql"
-git commit -m "Restore Open status text"
+git commit -m "status 1 back to Open"
 git push -u origin rollback/open-text
 ```
 
@@ -496,6 +492,4 @@ git push -u origin rollback/open-text
 
 Keep one release in flight per environment in the lab. Reviewers should check that each waiting deployment is the release intended for that environment. Job concurrency serializes deployment jobs but does not guarantee FIFO ordering. For ongoing use, pin actions to reviewed full commit SHAs, protect workflow and deployment-script edits with designated owners, and store packages for your required retention period. A smoke test runs after publish. If it fails, the job fails and promotion stops, but a separate reviewed recovery is needed for changes already applied.
 
-**Submit** — Dev, QA and Production PR and run links, both deployment approvals, the Dev commit and DACPAC checksum, and live query output from each target.
-
-*Validation scope* — The steps are grounded in the linked GitHub and Microsoft documentation. Running the lab requires your GitHub organization, SQL Server and authorized Windows runners.
+Hand in the Dev, QA, and Production pull request and run links, both deployment approvals, the Dev commit and DACPAC checksum, and the query output from each database. You need your own GitHub organization, a SQL Server lab instance, and Windows runners you are allowed to use.

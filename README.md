@@ -1,19 +1,17 @@
 # SQLToGitHub
 
-Hands-on labs for keeping SQL Server database definitions in GitHub and promoting one reviewed package from Dev to QA to a lab Production database.
-
-You will put schema in a SQL project, review changes with pull requests, publish a DACPAC, and prove the live database matches the source you merged. The Production database in the last lab is a lab target named `FabrikamSupport_ProdLab`.
+Lab notes for putting a SQL Server schema in Git and moving one reviewed DACPAC from Dev to QA to a lab Production database. The Production database is `FabrikamSupport_ProdLab`. It is a lab target, not a real production server.
 
 ## Which guide to use
 
-| Guide | You use | You practice |
+| Guide | Tool | What you do |
 |---|---|---|
-| [Git and GitHub](00-git-and-github.md) | PowerShell and github.com | The words, clicks, and commands used in every later exercise |
-| [SSMS 22 and GitHub](01-ssms-sql-version-control.md) | SQL Server Management Studio 22 | Import or create a project, review a change, resolve a merge conflict, publish, and roll back |
-| [VS Code and GitHub](02-vscode-sql-version-control.md) | Visual Studio Code | The same outcomes with the SQL Server and SQL Database Projects extensions |
-| [Dev, QA, and Production](03-github-dev-qa-prod.md) | GitHub Actions | Build one DACPAC in Dev and deploy those same bytes to QA and a lab Production database, each with its own approval |
+| [Git and GitHub](00-git-and-github.md) | PowerShell and github.com | The clicks and commands the later exercises assume |
+| [SSMS 22 and GitHub](01-ssms-sql-version-control.md) | SQL Server Management Studio 22 | Project, pull request, merge conflict, publish, rollback |
+| [VS Code and GitHub](02-vscode-sql-version-control.md) | Visual Studio Code | Same work, with the SQL Server extension |
+| [Dev, QA, and Production](03-github-dev-qa-prod.md) | GitHub Actions | Build the DACPAC once in Dev and deploy that same file to QA and the lab Production database |
 
-Complete **one** editor guide, then the promotion guide.
+Do one editor guide, then the promotion guide.
 
 1. Open the SSMS guide or the VS Code guide and finish **Before you start**. Before Exercise 3, complete [Git and GitHub for this lab](00-git-and-github.md). No earlier Git experience is required.
 2. Complete **Exercise 2** (the new Fabrikam database), then **Exercises 3 and 4** through the first feature pull request. Publish that merge with **Exercise 5**. Keep this copy of the project. The function returns `Open v2` for status 1, and the procedure includes `status_code`. The promotion lab deploys this version.
@@ -81,7 +79,7 @@ git config --local user.name "Your Name"
 git config --local user.email "YOUR_EMAIL"
 ```
 
-## Names you will create
+## Names used in the labs
 
 ### Editor labs
 
@@ -102,11 +100,11 @@ Exercise 1 restores `AdventureWorksLT2019.bak` from the root of this repository.
 
 Dev holds the SQL project, the build, and the deployment workflow. QA and Production hold a release manifest and a promotion workflow. They download the Dev artifact and check its SHA-256 before publishing. Production also checks that the successful QA run tested that same manifest.
 
-## What each exercise proves
+## What you should have at the end of each exercise
 
 **Editor guide**
 
-| Exercise | You finish when |
+| Exercise | Finished when |
 |---|---|
 | 1. Import an existing database | The project contains `dbo.ufnGetSalesOrderStatusText` and `dbo.uspLabSalesOrderStatus`, the build succeeds, and the live database still returns `Approved` for status 2 |
 | 2. Define a new database | After the baseline publish, both routines return `Open` for status 1 |
@@ -117,14 +115,14 @@ Dev holds the SQL project, the build, and the deployment workflow. QA and Produc
 
 **Promotion guide**
 
-| Exercise | You finish when |
+| Exercise | Finished when |
 |---|---|
 | 1. Repositories and targets | Three databases, isolated runners, protected `main` branches, and different QA and Production approvers are in place |
 | 2. Script and workflows | Dev builds one `schema.dacpac`. QA and Production deploy that file only when the hash matches the manifest |
 | 3. Promote a release | Dev deploys first. QA deploys after the QA approver accepts the waiting deployment. Production deploys after its own approver and a matching QA run. Each target returns `Open v2` and status code 1 |
 | 4. Failure and rollback | A rejected deployment never starts SqlPackage. A wrong hash or the wrong QA run fails before publish. A reviewed rollback then shows the prior text on all three targets |
 
-## What to submit
+## What to hand in
 
 From the editor lab:
 
